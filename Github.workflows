@@ -1,0 +1,50 @@
+name: Build Poster PDF A3
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  render-pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Playwright & Chromium
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install chromium
+
+      - name: Render HTML/CSS to A3 PDF
+        run: |
+          node -e '
+            const { chromium } = require("playwright");
+            const path = require("path");
+            (async () => {
+              const browser = await chromium.launch();
+              const page = await browser.newPage();
+              const fileUrl = "file://" + path.resolve("index.html");
+              await page.goto(fileUrl, { waitUntil: "networkidle" });
+              await page.pdf({
+                path: "poster-aqilah-a3.pdf",
+                format: "A3",
+                printBackground: true,
+                margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" }
+              });
+              await browser.close();
+            })();
+          '
+
+      - name: Upload Poster PDF Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: poster-pilmapres-aqilah-a3
+          path: poster-aqilah-a3.pdf
